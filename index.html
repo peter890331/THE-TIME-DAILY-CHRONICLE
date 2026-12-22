@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>時光日報｜製作 Instagram 限時動態</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📰</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet" crossorigin="anonymous" />
+  <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.6.12/lunar.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+  <style>
+    :root {
+      --bg-app: #18181b;
+      --paper-bg: #f4efe6;
+      --ink: #1c1917;
+      --ink-muted: #57534e;
+      --accent: #8c2d19;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg-app);
+      color: #f4f4f5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px 48px;
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 440px;
+      background: #27272a;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .controls h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .input-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .input-group label {
+      font-size: 0.8rem;
+      color: #a1a1aa;
+    }
+
+    .input-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #3f3f46;
+      background: #18181b;
+      color: #fff;
+      font-size: 0.95rem;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    button {
+      flex: 1;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #e4e4e7; color: #18181b; }
+    .btn-export { background: #b45309; color: #fff; }
+
+    .status {
+      font-size: 0.82rem;
+      color: #a1a1aa;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    .preview-shell {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      border-radius: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      background: var(--paper-bg);
+      position: relative;
+    }
+
+    #newspaper {
+      width: 1080px;
+      height: 1920px;
+      background-color: var(--paper-bg);
+      background-image: radial-gradient(rgba(28, 25, 23, 0.04) 1px, transparent 0);
+      background-size: 16px 16px;
+      color: var(--ink);
+      font-family: "Noto Serif TC", serif;
+      padding: 50px 60px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: top left;
+      overflow: hidden;
+    }
+
+    .masthead {
+      text-align: center;
+      border-bottom: 6px double var(--ink);
+      padding-bottom: 24px;
+    }
+
+    .masthead-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 24px;
+      letter-spacing: 2px;
+      color: var(--ink-muted);
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .masthead-title {
+      font-size: 112px;
+      font-weight: 900;
+      letter-spacing: 22px;
+      line-height: 1.1;
+      padding-left: 22px;
+    }
+
+    .masthead-sub {
+      font-family: "Playfair Display", serif;
+      font-size: 26px;
+      letter-spacing: 8px;
+      margin-top: 8px;
+      color: var(--ink-muted);
+    }
+
+    .date-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 0;
+      border-bottom: 3px solid var(--ink);
+    }
+
+    .date-main {
+      font-size: 42px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    .date-lunar {
+      font-size: 28px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+    }
+
+    .moon-box {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      text-align: right;
+    }
+
+    .moon-label {
+      font-size: 24px;
+      color: var(--ink-muted);
+    }
+
+    .moon-name {
+      font-size: 32px;
+      font-weight: 700;
+    }
+
+    .hero-banner {
+      background: var(--ink);
+      color: var(--paper-bg);
+      padding: 22px 28px;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    .hero-tag {
+      font-size: 24px;
+      letter-spacing: 6px;
+      color: #d6d3d1;
+      margin-bottom: 8px;
+    }
+
+    .hero-title {
+      font-size: 54px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      line-height: 1.25;
+    }
+
+    .section-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .section-title span {
+      font-family: "Playfair Display", serif;
+      font-size: 22px;
+      color: var(--ink-muted);
+      letter-spacing: 2px;
+    }
+
+    .events-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .event-item {
+      display: flex;
+      gap: 22px;
+      align-items: flex-start;
+    }
+
+    .event-year {
+      font-family: "Playfair Display", serif;
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--accent);
+      min-width: 110px;
+      line-height: 1.2;
+    }
+
+    .event-text {
+      font-size: 30px;
+      line-height: 1.5;
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      border: 3px solid var(--ink);
+      padding: 18px 24px;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .stat-label {
+      font-size: 24px;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .stat-date {
+      font-size: 19px;
+      font-weight: 400;
+    }
+
+    .stat-value {
+      font-family: "Playfair Display", "Noto Serif TC", serif;
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-sub {
+      font-size: 22px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+    }
+
+    .births-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px 28px;
+      margin-bottom: 16px;
+    }
+
+    .birth-item {
+      border-left: 4px solid var(--ink);
+      padding-left: 16px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .birth-name {
+      font-size: 28px;
+      font-weight: 900;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .birth-desc {
+      font-size: 22px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .footer {
+      border-top: 3px solid var(--ink);
+      padding-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      font-size: 22px;
+      color: var(--ink-muted);
+    }
+
+    .footer-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .footer-qr {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      flex-shrink: 0;
+    }
+
+    .footer-qr-text {
+      text-align: right;
+      line-height: 1.35;
+    }
+
+    .footer-qr-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .footer-qr-sub {
+      font-family: "Playfair Display", serif;
+      font-size: 18px;
+      color: var(--ink-muted);
+    }
+
+    .footer-qr-box {
+      width: 140px;
+      height: 140px;
+      padding: 0;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .footer-qr-box svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .exported-img {
+      display: none;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 10;
+      -webkit-touch-callout: default;
+    }
+
+    .app-layout {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .preview-column {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .status.error {
+      color: #f87171;
+      font-weight: 600;
+    }
+
+    .input-group input.invalid {
+      border-color: #ef4444;
+    }
+
+    .photo-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid #3f3f46;
+      padding-top: 10px;
+    }
+
+    .photo-file-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .photo-file-row input[type="file"] {
+      flex: 1;
+      font-size: 0.82rem;
+      color: #d4d4d8;
+      padding: 7px 8px;
+      min-width: 0;
+    }
+
+    .photo-file-row input[type="file"]::file-selector-button {
+      background: #3f3f46;
+      color: #f4f4f5;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      margin-right: 8px;
+      cursor: pointer;
+    }
+
+    .btn-clear-photo {
+      flex: 0 0 auto;
+      padding: 8px 12px;
+      background: #3f3f46;
+      color: #f4f4f5;
+      font-size: 0.82rem;
+      display: none;
+    }
+
+    .photo-meta-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #d4d4d8;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      width: auto;
+      accent-color: #b45309;
+    }
+
+    .photo-frame {
+      display: none;
+      width: 720px;
+      margin: 8px auto 18px;
+      padding: 10px;
+      border: 3px solid var(--ink);
+      background: #fffdf8;
+      text-align: center;
+    }
+
+    .photo-frame.is-portrait {
+      width: 400px;
+    }
+
+    .photo-img {
+      width: 100%;
+      height: 336px;
+      background-color: #e7e5e4;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .photo-caption {
+      font-size: 22px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .photo-caption:empty {
+      display: none;
+    }
+
+    #newspaper.has-photo {
+      padding: 40px 56px 36px;
+    }
+
+    #newspaper.has-photo .photo-frame {
+      display: block;
+    }
+
+    #newspaper.has-photo .masthead {
+      padding-bottom: 14px;
+    }
+
+    #newspaper.has-photo .masthead-top {
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      font-size: 22px;
+    }
+
+    #newspaper.has-photo .masthead-title {
+      font-size: 92px;
+    }
+
+    #newspaper.has-photo .masthead-sub {
+      font-size: 22px;
+      margin-top: 4px;
+    }
+
+    #newspaper.has-photo .date-strip {
+      padding: 14px 0;
+    }
+
+    #newspaper.has-photo .hero-banner {
+      padding: 14px 24px;
+      margin: 14px 0;
+    }
+
+    #newspaper.has-photo .hero-tag {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    #newspaper.has-photo .hero-title {
+      font-size: 44px;
+    }
+
+    #newspaper.has-photo .section-title {
+      font-size: 28px;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+    }
+
+    #newspaper.has-photo .events-list {
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    #newspaper.has-photo .event-text {
+      font-size: 26px;
+      line-height: 1.4;
+      -webkit-line-clamp: 2;
+    }
+
+    #newspaper.has-photo .stats-grid {
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    #newspaper.has-photo .stat-card {
+      padding: 14px 20px;
+    }
+
+    #newspaper.has-photo .stat-value {
+      font-size: 40px;
+    }
+
+    #newspaper.has-photo .births-grid {
+      gap: 10px 24px;
+      margin-bottom: 10px;
+    }
+
+    #newspaper.has-photo .birth-name {
+      font-size: 26px;
+    }
+
+    #newspaper.has-photo .birth-desc {
+      font-size: 20px;
+    }
+
+    #newspaper.has-photo .footer {
+      padding-top: 12px;
+      font-size: 20px;
+    }
+
+    #newspaper.has-photo .footer-qr-box {
+      width: 120px;
+      height: 120px;
+    }
+
+    #newspaper.has-photo .footer-qr-title {
+      font-size: 20px;
+    }
+
+    #newspaper.has-photo .footer-qr-sub {
+      font-size: 16px;
+    }
+
+    @media (orientation: landscape) and (min-width: 900px) {
+      body {
+        padding: 24px 32px;
+        justify-content: center;
+      }
+
+      .app-layout {
+        flex-direction: row;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 36px;
+        max-width: 1200px;
+      }
+
+      .controls {
+        width: 440px;
+        max-width: 440px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 24px;
+        max-height: calc(100vh - 48px);
+        overflow-y: auto;
+        margin-bottom: 0;
+      }
+
+      .preview-column {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .preview-shell {
+        width: min(100%, calc((100vh - 48px) * 9 / 16), 506px);
+        max-width: none;
+        height: auto;
+        aspect-ratio: 9 / 16;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    <div class="controls">
+      <h1>📰 時光日報 | 製作 Instagram 限時動態</h1>
+      <div class="input-row">
+        <div class="input-group">
+          <label for="birthDate">出生日期</label>
+          <input type="date" id="birthDate" value="2000-03-31" min="1920-01-01" max="2026-12-31" />
+        </div>
+      </div>
+      <div class="photo-controls">
+        <div class="input-group">
+          <label for="userName">壽星暱稱（選填）</label>
+          <input type="text" id="userName" placeholder="例如：小明" maxlength="10" />
+        </div>
+        <div class="input-group">
+          <label for="userPhoto">加入相片（選填）</label>
+          <div class="photo-file-row">
+            <input type="file" id="userPhoto" accept="image/*" />
+            <button type="button" class="btn-clear-photo" id="btnClearPhoto">移除</button>
+          </div>
+        </div>
+        <div class="photo-meta-row">
+          <div class="input-group">
+            <input type="text" id="photoCaption" placeholder="相片圖說（選填）" maxlength="24" />
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="photoFilter" />
+            復古黑白
+          </label>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="btnGenerate">生成報紙</button>
+        <button class="btn-export" id="btnExport">下載 / 分享</button>
+      </div>
+      <div class="status" id="statusText">正在載入歷史資料，請稍候。</div>
+    </div>
+
+    <div class="preview-column">
+      <div class="preview-shell" id="previewShell">
+        <div id="newspaper">
+          <div>
+            <div class="masthead">
+              <div class="masthead-top">
+                <span id="edNo">NO. 2000</span>
+                <span>台灣特別號</span>
+                <span id="edWeekday">星期五</span>
+              </div>
+              <div class="masthead-title">時光日報</div>
+              <div class="masthead-sub">THE TIME DAILY CHRONICLE</div>
+            </div>
+
+            <div class="date-strip">
+              <div>
+                <div class="date-main" id="dispDate">2000 年 03 月 31 日</div>
+                <div class="date-lunar" id="dispLunar">農曆庚辰年二月廿六｜生肖龍</div>
+              </div>
+              <div class="moon-box">
+                <div>
+                  <div class="moon-label">當日月相</div>
+                  <div class="moon-name" id="dispMoonName">殘月</div>
+                </div>
+                <div id="moonSvgWrap"></div>
+              </div>
+            </div>
+
+            <div class="hero-banner">
+              <div class="hero-tag">SPECIAL BIRTHDAY EDITION</div>
+              <div class="hero-title" id="dispHero">這一天，世界迎來了新的故事</div>
+            </div>
+
+            <div class="photo-frame" id="photoFrame">
+              <div class="photo-img" id="photoImg"></div>
+              <div class="photo-caption" id="photoCaptionDisp"></div>
+            </div>
+
+            <div class="section-title">
+              出生當日紀事 <span>THAT EXACT DAY</span>
+            </div>
+            <div class="events-list" id="eventsList">
+              <div class="event-item">
+                <div class="event-year">----</div>
+                <div class="event-text">正在載入歷史資料...</div>
+              </div>
+            </div>
+
+            <div class="section-title">
+              時光數據檔案 <span>TIME & ECONOMY</span>
+            </div>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <div class="stat-label" id="statDaysLabel">來到地球的天數</div>
+                <div class="stat-value" id="statDays">-- 天</div>
+                <div class="stat-sub" id="statMilestone">第 10,000 天：----</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label" id="statWageLabel">當年基本工資</div>
+                <div class="stat-value" id="statWage">NT$ --</div>
+                <div class="stat-sub" id="statCpi">當年 100 元 ≈ 現今 -- 元</div>
+              </div>
+            </div>
+
+            <div class="section-title">
+              同日壽星名人 <span>BORN ON THIS DAY</span>
+            </div>
+            <div class="births-grid" id="birthsGrid">
+              <div class="birth-item" style="grid-column: 1 / -1;">
+                <div class="birth-name">正在載入歷史資料...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer">
+            <div class="footer-meta">
+              <span>📰 時光日報生成器 | 製作 Instagram 限時動態</span>
+              <span>資料來源：Wikipedia (CC BY-SA 4.0)</span>
+            </div>
+            <div class="footer-qr">
+              <div class="footer-qr-text">
+                <div class="footer-qr-title">掃碼製作您的時光日報：</div>
+              </div>
+              <div class="footer-qr-box" id="footerQrCode"></div>
+            </div>
+          </div>
+        </div>
+        <img id="exportedImg" class="exported-img" alt="生成的時光日報" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TAIWAN_STATS = {
+      1970: { wage: 600, cpi: 18 },
+      1980: { wage: 3300, cpi: 45 },
+      1985: { wage: 6150, cpi: 55 },
+      1990: { wage: 9750, cpi: 63 },
+      1995: { wage: 14880, cpi: 75 },
+      1998: { wage: 15840, cpi: 80 },
+      2000: { wage: 15840, cpi: 82 },
+      2005: { wage: 15840, cpi: 85 },
+      2010: { wage: 17280, cpi: 90 },
+      2015: { wage: 20008, cpi: 95 },
+      2020: { wage: 23800, cpi: 100 },
+      2024: { wage: 27470, cpi: 107 },
+      2025: { wage: 28590, cpi: 109 },
+      2026: { wage: 29500, cpi: 111 }
+    };
+
+    const WEEKDAYS = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+
+    function updatePreviewScale() {
+      const shell = document.getElementById("previewShell");
+      const paper = document.getElementById("newspaper");
+      if (!shell.clientWidth) return;
+      const scale = shell.clientWidth / 1080;
+      paper.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener("resize", updatePreviewScale);
+    if (window.ResizeObserver) {
+      new ResizeObserver(updatePreviewScale).observe(document.getElementById("previewShell"));
+    }
+
+    function getTaiwanStat(year) {
+      const years = Object.keys(TAIWAN_STATS).map(Number).sort((a, b) => a - b);
+      let closest = years[0];
+      for (const y of years) {
+        if (Math.abs(y - year) < Math.abs(closest - year)) closest = y;
+      }
+      return TAIWAN_STATS[closest];
+    }
+
+    function getMoonPhase(date) {
+      const refNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
+      const synodicMonth = 29.53058867 * 86400000;
+      const diff = date.getTime() - refNewMoon;
+      let phase = (diff % synodicMonth) / synodicMonth;
+      if (phase < 0) phase += 1;
+
+      const phases = [
+        { max: 0.0625, name: "新月", icon: "🌑" },
+        { max: 0.1875, name: "眉月", icon: "🌒" },
+        { max: 0.3125, name: "上弦月", icon: "🌓" },
+        { max: 0.4375, name: "盈凸月", icon: "🌔" },
+        { max: 0.5625, name: "滿月", icon: "🌕" },
+        { max: 0.6875, name: "虧凸月", icon: "🌖" },
+        { max: 0.8125, name: "下弦月", icon: "🌗" },
+        { max: 0.9375, name: "殘月", icon: "🌘" },
+        { max: 1.0, name: "新月", icon: "🌑" }
+      ];
+      const found = phases.find(p => phase <= p.max) || phases[0];
+
+      const isWaxing = phase < 0.5;
+      const illumination = Math.abs(Math.cos(phase * Math.PI * 2));
+      const rx = Math.max(2, illumination * 36);
+      const sweep = isWaxing ? 1 : 0;
+      const svg = `
+        <svg width="78" height="78" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="36" fill="#1c1917" stroke="#1c1917" stroke-width="3"/>
+          ${phase > 0.04 && phase < 0.96 ? `
+            <path d="M40,4 A36,36 0 0,${sweep} 40,76 A${rx},36 0 0,${phase > 0.25 && phase < 0.75 ? sweep : 1 - sweep} 40,4 Z" fill="#f4efe6"/>
+          ` : ""}
+        </svg>
+      `;
+      return { name: found.name, svg };
+    }
+
+    function setStatus(text, isError = false) {
+      const statusEl = document.getElementById("statusText");
+      statusEl.textContent = text;
+      statusEl.classList.toggle("error", isError);
+    }
+
+    function clearErrorStatus() {
+      const statusEl = document.getElementById("statusText");
+      if (statusEl.classList.contains("error")) setStatus("");
+    }
+
+    async function generateNewspaper() {
+      const birthInput = document.getElementById("birthDate");
+      const dateStr = birthInput.value;
+      const userName = document.getElementById("userName").value.trim();
+      const btnGen = document.getElementById("btnGenerate");
+
+      const showDateError = (msg) => {
+        birthInput.classList.add("invalid");
+        setStatus(msg, true);
+      };
+
+      if (birthInput.validity?.badInput) {
+        showDateError("該日期不存在，請重新輸入！");
+        return;
+      }
+      if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        showDateError("日期格式無效，請重新輸入！");
+        return;
+      }
+
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const mm = String(m).padStart(2, "0");
+      const dd = String(d).padStart(2, "0");
+
+      if (y < 1920) {
+        showDateError("年份早於 1920，請重新輸入！");
+        return;
+      }
+      if (m < 1 || m > 12 || d < 1 || d > 31) {
+        showDateError("月份日期錯誤，請重新輸入！");
+        return;
+      }
+
+      const dateObj = new Date(y, m - 1, d);
+      if (dateObj.getFullYear() !== y || dateObj.getMonth() !== m - 1 || dateObj.getDate() !== d) {
+        showDateError(`${y}/${mm}/${dd} 不存在，請重新輸入！`);
+        return;
+      }
+
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      if (dateObj > todayStart) {
+        showDateError("日期晚於今天，請重新輸入！");
+        return;
+      }
+
+      birthInput.classList.remove("invalid");
+
+      btnGen.disabled = true;
+      setStatus("正在載入歷史資料，請稍候。");
+      resetExportedPreview();
+
+      document.getElementById("eventsList").innerHTML = `
+        <div class="event-item">
+          <div class="event-year">----</div>
+          <div class="event-text">正在載入歷史資料...</div>
+        </div>
+      `;
+      document.getElementById("birthsGrid").innerHTML = `
+        <div class="birth-item" style="grid-column: 1 / -1;">
+          <div class="birth-name">正在載入歷史資料...</div>
+        </div>
+      `;
+
+      document.getElementById("edNo").textContent = `NO. ${y}`;
+      document.getElementById("edWeekday").textContent = WEEKDAYS[dateObj.getDay()];
+      document.getElementById("dispDate").textContent = `${y} 年 ${mm} 月 ${dd} 日`;
+
+      if (window.Solar) {
+        const lunar = Solar.fromYmd(y, m, d).getLunar();
+        document.getElementById("dispLunar").textContent =
+          `農曆${lunar.getYearInGanZhi()}年${lunar.getMonthInChinese()}月${lunar.getDayInChinese()}｜生肖${lunar.getYearShengXiao()}`;
+      }
+
+      const moon = getMoonPhase(dateObj);
+      document.getElementById("dispMoonName").textContent = moon.name;
+      document.getElementById("moonSvgWrap").innerHTML = moon.svg;
+
+      document.getElementById("dispHero").textContent = userName
+        ? `號外！${userName} 正式降臨地球！`
+        : `${y} 年 ${mm} 月 ${dd} 日 誕生特刊`;
+
+      const pad2 = (n) => String(n).padStart(2, "0");
+
+      const today = new Date();
+      const diffDays = Math.max(0, Math.floor((today - dateObj) / 86400000));
+      document.getElementById("statDaysLabel").innerHTML =
+        `來到地球的天數<span class="stat-date">（截至 ${today.getFullYear()}/${pad2(today.getMonth() + 1)}/${pad2(today.getDate())}）</span>`;
+      document.getElementById("statDays").textContent = `${diffDays.toLocaleString()} 天`;
+
+      const tenKDate = new Date(dateObj.getTime() + 10000 * 86400000);
+      document.getElementById("statMilestone").textContent =
+        `第 10,000 天：${tenKDate.getFullYear()}/${pad2(tenKDate.getMonth() + 1)}/${pad2(tenKDate.getDate())}`;
+
+      const stat = getTaiwanStat(y);
+      const latestCpi = TAIWAN_STATS[2026].cpi;
+      const equiv = Math.round((100 * latestCpi) / stat.cpi);
+      document.getElementById("statWageLabel").textContent = `${y} 年台灣基本工資（估）`;
+      document.getElementById("statWage").textContent = `NT$ ${stat.wage.toLocaleString()}`;
+      document.getElementById("statCpi").textContent = `當年 100 元 ≈ 現今 ${equiv} 元`;
+
+      try {
+        const escapeHtml = (s) => {
+          const div = document.createElement("div");
+          div.textContent = s;
+          return div.innerHTML;
+        };
+
+        const fetchWikiExtract = async (title) => {
+          try {
+            const url = `https://zh.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&titles=${encodeURIComponent(title)}&variant=zh-tw&format=json&origin=*`;
+            const res = await fetch(url);
+            if (!res.ok) return "";
+            const json = await res.json();
+            const page = Object.values(json.query?.pages || {})[0];
+            return page?.extract || "";
+          } catch {
+            return "";
+          }
+        };
+
+        const parseWikiExtract = (extract, targetMonth, targetDay) => {
+          const exact = [];
+          const sameMonth = [];
+          if (!extract) return { exact, sameMonth };
+
+          let inEventsSection = false;
+          let currentMonth = null;
+          let currentDay = null;
+
+          for (const rawLine of extract.split("\n")) {
+            const line = rawLine.trim();
+            if (!line) continue;
+
+            const headingMatch = line.match(/^(=+)\s*(.*?)\s*=+$/);
+            if (headingMatch) {
+              const level = headingMatch[1].length;
+              const title = headingMatch[2].trim();
+              const monthHeading = title.match(/^(\d{1,2})月$/);
+              const dateHeading = title.match(/^(\d{1,2})月(\d{1,2})日$/);
+
+              if (level === 2) {
+                currentDay = null;
+                if (/(大事記|大事记|事件|紀事|記事|年表)/.test(title)) {
+                  inEventsSection = true;
+                  currentMonth = null;
+                } else if (monthHeading) {
+                  inEventsSection = true;
+                  currentMonth = Number(monthHeading[1]);
+                } else if (dateHeading) {
+                  inEventsSection = true;
+                  currentMonth = Number(dateHeading[1]);
+                  currentDay = Number(dateHeading[2]);
+                } else {
+                  inEventsSection = false;
+                  currentMonth = null;
+                }
+              } else if (inEventsSection) {
+                currentDay = null;
+                if (monthHeading) currentMonth = Number(monthHeading[1]);
+                if (dateHeading) {
+                  currentMonth = Number(dateHeading[1]);
+                  currentDay = Number(dateHeading[2]);
+                }
+              }
+              continue;
+            }
+
+            if (!inEventsSection) continue;
+            if (/^(日期不詳|本月|參見|主條目|參考)/.test(line)) {
+              currentDay = null;
+              continue;
+            }
+
+            let eventMonth = null;
+            let eventDay = null;
+            let rest = null;
+
+            const fullDateMatch = line.match(/^(\d{1,2})月(\d{1,2})日(?=$|[\s：:、，,；;—―–－\-（(])(.*)$/);
+            const dayOnlyMatch = (currentMonth === targetMonth)
+              ? line.match(/^(\d{1,2})日(?=$|[\s：:、，,；;—―–－\-（(])(.*)$/)
+              : null;
+
+            if (fullDateMatch) {
+              eventMonth = Number(fullDateMatch[1]);
+              eventDay = Number(fullDateMatch[2]);
+              rest = fullDateMatch[3];
+            } else if (dayOnlyMatch) {
+              eventMonth = targetMonth;
+              eventDay = Number(dayOnlyMatch[1]);
+              rest = dayOnlyMatch[2];
+            }
+
+            let cleaned = "";
+            if (eventMonth !== null) {
+              currentMonth = eventMonth;
+              currentDay = eventDay;
+              cleaned = rest
+                .replace(/^[\s：:、，,；;—―–－\-]+/, "")
+                .replace(/^[（(](?:星期|週)[一二三四五六日天][）)][\s：:、，,；;—―–－\-]*/, "")
+                .trim();
+              if (!cleaned) continue;
+            } else {
+              if (currentMonth !== targetMonth || currentDay === null) continue;
+              cleaned = line.replace(/^[\s•・·*—―–－\-]+/, "").trim();
+            }
+
+            const MEDIA_NAMES =
+              "(?:新華網|中新網|人民網|央視網|新浪|搜狐|鳳凰網|網易|騰訊|聯合新聞網|聯合報|經濟日報|自由時報|中時新聞網|中時電子報|中國時報|工商時報|中央社|中央廣播電[臺台]|公視|民視|華視|台視|臺視|中視|三立|東森|TVBS|蘋果日報|壹週刊|鏡週刊|BBC(?:中文網)?|CNN|NHK|法新社|路透社|美聯社|共同社|韓聯社|德國之聲|美國之音|大公報|文匯報|明報|星島日報|香港電[臺台]|信報|經濟學人|紐約時報|華爾街日報|衛報)(?:電子報|新聞網|中文網|新聞)?";
+            const ARCHIVE_NOTE =
+              "[（(][^）)]*(?:頁面存檔備份|页面存档备份|存於網際網路檔案館|存于互联网档案馆)[^）)]*[）)]";
+
+            cleaned = cleaned
+              .replace(/\[\d+\]/g, "")
+              .replace(
+                new RegExp(`([。！？；，,：:、]|\\S)?\\s*[（(](${MEDIA_NAMES})[）)]\\s*${ARCHIVE_NOTE}`, "g"),
+                (match, prev = "", media) => `${prev}${!prev || /[。！？；，,：:、]/.test(prev) ? "" : "。"}（${media}）`
+              )
+              .replace(new RegExp(`([（(][^）)]+[）)])\\s*${ARCHIVE_NOTE}`, "g"), "$1")
+              .replace(
+                new RegExp(`([。！？；，,：:、]|\\S)?\\s*(${MEDIA_NAMES})\\s*${ARCHIVE_NOTE}`, "g"),
+                (match, prev = "", media) => `${prev}${!prev || /[。！？；，,：:、]/.test(prev) ? "" : "。"}（${media}）`
+              )
+              .replace(
+                new RegExp(
+                  `([。！？；，,：:、])?\\s+([^。！？；，,、\\s（）()]{1,10}(?:網|報|社|電[臺台]|電視[臺台]?|新聞|週刊|雜誌|時報|廣播|通訊社))\\s*${ARCHIVE_NOTE}`,
+                  "g"
+                ),
+                (match, punct = "", media) => `${punct || "。"}（${media}）`
+              )
+              .replace(
+                new RegExp(
+                  `([。！？；])([^。！？；，,、\\s（）()]{1,10}(?:網|報|社|電[臺台]|電視[臺台]?|新聞|週刊|雜誌|時報|廣播|通訊社))\\s*${ARCHIVE_NOTE}`,
+                  "g"
+                ),
+                "$1（$2）"
+              )
+              .replace(new RegExp(ARCHIVE_NOTE, "g"), "")
+              .replace(/\s+/g, " ")
+              .trim();
+
+            if (cleaned && !/[。！？；.!?;…）)]$/.test(cleaned)) {
+              cleaned += "。";
+            }
+
+            if (cleaned.length < 4 || currentMonth !== targetMonth) continue;
+
+            if (currentDay === targetDay) {
+              exact.push({ label: `${pad2(targetMonth)}/${pad2(targetDay)}`, text: cleaned });
+            } else {
+              sameMonth.push({
+                label: `${pad2(targetMonth)}/${pad2(currentDay)}`,
+                diff: Math.abs(currentDay - targetDay),
+                text: cleaned
+              });
+            }
+          }
+
+          return { exact, sameMonth };
+        };
+
+        const [twExtract, yearExtract, monthExtract, otdRes] = await Promise.all([
+          fetchWikiExtract(`${y}年臺灣`),
+          fetchWikiExtract(`${y}年`),
+          fetchWikiExtract(`${y}年${m}月`),
+          fetch(`https://api.wikimedia.org/feed/v1/wikipedia/zh/onthisday/all/${mm}/${dd}`)
+        ]);
+
+        if (!otdRes.ok) throw new Error("API 回應異常");
+        const data = await otdRes.json();
+
+        const rawExact = [];
+        const rawSameMonth = [];
+        for (const ext of [twExtract, yearExtract, monthExtract]) {
+          const parsed = parseWikiExtract(ext, m, d);
+          rawExact.push(...parsed.exact);
+          rawSameMonth.push(...parsed.sameMonth);
+        }
+
+        const seen = new Set();
+        const dedupe = (list) => list.filter(item => {
+          const key = item.text.replace(/\s+/g, "");
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+
+        const exactEvents = dedupe(rawExact);
+        const sameMonthEvents = dedupe(rawSameMonth).sort((a, b) => a.diff - b.diff);
+        const events = [...exactEvents, ...sameMonthEvents].slice(0, 3);
+
+        console.log("[時光日報]", {
+          date: `${y}-${mm}-${dd}`,
+          twLen: twExtract.length,
+          yearLen: yearExtract.length,
+          monthLen: monthExtract.length,
+          exactCount: exactEvents.length
+        });
+
+        const eventsHtml = events.length
+          ? events.map(e => `
+              <div class="event-item">
+                <div class="event-year">${e.label}</div>
+                <div class="event-text">${escapeHtml(e.text)}</div>
+              </div>
+            `).join("")
+          : `<div class="event-item"><div class="event-year">${mm}/${dd}</div><div class="event-text">${y} 年這一天在維基百科上沒有特別記載，是個平靜的日子。</div></div>`;
+        document.getElementById("eventsList").innerHTML = eventsHtml;
+
+        const births = (data.births || []).slice(0, 4);
+        const birthsHtml = births.length
+          ? births.map(b => {
+              const parts = b.text.split("，");
+              const name = parts[0] || b.text;
+              const rawDesc = parts.slice(1).join("，").trim() || `${b.year} 年出生`;
+              const desc = rawDesc.replace(/[。.]+$/, "");
+              return `
+                <div class="birth-item">
+                  <div class="birth-name">${escapeHtml(name)} (${b.year})</div>
+                  <div class="birth-desc">${escapeHtml(desc)}</div>
+                </div>
+              `;
+            }).join("")
+          : `<div class="birth-item" style="grid-column: 1 / -1;"><div class="birth-name">查無同日壽星資料</div></div>`;
+        document.getElementById("birthsGrid").innerHTML = birthsHtml;
+
+        setStatus(
+          exactEvents.length
+            ? `生成完成！收錄 ${exactEvents.length} 則 ${y}/${mm}/${dd} 當天紀事。`
+            : `生成完成！查無 ${y}/${mm}/${dd} 當天紀事，已補同月相近日期。`
+        );
+      } catch (err) {
+        document.getElementById("eventsList").innerHTML = `
+          <div class="event-item">
+            <div class="event-year">${mm}/${dd}</div>
+            <div class="event-text">資料讀取失敗，請稍後再試！</div>
+          </div>
+        `;
+        document.getElementById("birthsGrid").innerHTML = `
+          <div class="birth-item" style="grid-column: 1 / -1;">
+            <div class="birth-name">資料讀取失敗，請稍後再試！</div>
+          </div>
+        `;
+        setStatus("資料讀取失敗，請稍後再試！", true);
+        console.error(err);
+      } finally {
+        btnGen.disabled = false;
+      }
+    }
+
+    let lastExportUrl = null;
+
+    function resetExportedPreview() {
+      const exportedImg = document.getElementById("exportedImg");
+      if (!exportedImg) return;
+      exportedImg.style.display = "none";
+      exportedImg.removeAttribute("src");
+    }
+
+    async function exportImage() {
+      const btnExport = document.getElementById("btnExport");
+      const node = document.getElementById("newspaper");
+
+      btnExport.disabled = true;
+      setStatus("正在產生報紙圖片，請稍候。");
+
+      try {
+        if (!window.htmlToImage) throw new Error("轉圖套件未載入");
+        await document.fonts.ready;
+
+        const baseOptions = {
+          width: 1080,
+          height: 1920,
+          pixelRatio: 1,
+          style: {
+            transform: "none",
+            transformOrigin: "top left",
+            margin: "0"
+          }
+        };
+
+        let blob;
+        try {
+          blob = await htmlToImage.toBlob(node, baseOptions);
+        } catch (fontErr) {
+          console.warn("內嵌字體轉圖失敗，改用 skipFonts 重試：", fontErr);
+          blob = await htmlToImage.toBlob(node, { ...baseOptions, skipFonts: true });
+        }
+        if (!blob) throw new Error("圖片轉換結果為空");
+
+        if (lastExportUrl) URL.revokeObjectURL(lastExportUrl);
+        const objectUrl = URL.createObjectURL(blob);
+        lastExportUrl = objectUrl;
+
+        const exportedImg = document.getElementById("exportedImg");
+        exportedImg.src = objectUrl;
+        exportedImg.style.display = "block";
+
+        const filename = `time-daily-${document.getElementById("birthDate").value}.png`;
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        const file = new File([blob], filename, { type: "image/png" });
+
+        if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: "我的時光日報" });
+            setStatus("");
+            return;
+          } catch (shareErr) {
+            if (shareErr?.name === "AbortError") {
+              setStatus("");
+              return;
+            }
+            console.warn("原生分享失敗，改用直接下載：", shareErr);
+          }
+        }
+
+        const link = document.createElement("a");
+        link.download = filename;
+        link.href = objectUrl;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setStatus(
+          isMobile
+            ? "匯出完成！若未自動下載，請長按報紙圖片儲存。"
+            : "匯出完成！報紙圖片已開始下載。"
+        );
+      } catch (err) {
+        setStatus("圖片匯出失敗，請稍後再試！", true);
+        console.error(err);
+      } finally {
+        btnExport.disabled = false;
+      }
+    }
+
+    let rawPhotoCanvas = null;
+
+    function renderPhoto() {
+      if (!rawPhotoCanvas) return;
+      const photoImg = document.getElementById("photoImg");
+      const useVintage = document.getElementById("photoFilter").checked;
+      let outputUrl;
+
+      if (useVintage) {
+        const temp = document.createElement("canvas");
+        temp.width = rawPhotoCanvas.width;
+        temp.height = rawPhotoCanvas.height;
+        const ctx = temp.getContext("2d");
+        ctx.drawImage(rawPhotoCanvas, 0, 0);
+        const imgData = ctx.getImageData(0, 0, temp.width, temp.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          const contrasted = Math.min(255, Math.max(0, (gray - 128) * 1.12 + 128));
+          d[i] = Math.min(255, contrasted * 1.04);
+          d[i + 1] = contrasted;
+          d[i + 2] = contrasted * 0.88;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        outputUrl = temp.toDataURL("image/jpeg", 0.9);
+      } else {
+        outputUrl = rawPhotoCanvas.toDataURL("image/jpeg", 0.9);
+      }
+
+      photoImg.style.backgroundImage = `url("${outputUrl}")`;
+      resetExportedPreview();
+    }
+
+    function handlePhotoUpload(e) {
+      const input = e.target;
+      const file = input.files?.[0];
+      if (!file) return;
+
+      if (!file.type.startsWith("image/")) {
+        input.value = "";
+        setStatus("檔案格式錯誤，請選擇相片！", true);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1200;
+          const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+          canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          rawPhotoCanvas = canvas;
+          document.getElementById("photoFrame").classList.toggle("is-portrait", img.naturalHeight > img.naturalWidth);
+          document.getElementById("newspaper").classList.add("has-photo");
+          document.getElementById("btnClearPhoto").style.display = "block";
+          document.getElementById("photoCaptionDisp").textContent =
+            document.getElementById("photoCaption").value.trim();
+          renderPhoto();
+          clearErrorStatus();
+        };
+        img.onerror = () => {
+          input.value = "";
+          setStatus("相片讀取失敗，請換張重試！", true);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto() {
+      rawPhotoCanvas = null;
+      document.getElementById("userPhoto").value = "";
+      document.getElementById("photoImg").style.backgroundImage = "";
+      document.getElementById("photoFrame").classList.remove("is-portrait");
+      document.getElementById("newspaper").classList.remove("has-photo");
+      document.getElementById("btnClearPhoto").style.display = "none";
+      resetExportedPreview();
+      clearErrorStatus();
+    }
+
+    document.getElementById("userPhoto").addEventListener("change", handlePhotoUpload);
+    document.getElementById("btnClearPhoto").addEventListener("click", clearPhoto);
+    document.getElementById("photoFilter").addEventListener("change", renderPhoto);
+    document.getElementById("photoCaption").addEventListener("input", (e) => {
+      document.getElementById("photoCaptionDisp").textContent = e.target.value.trim();
+      resetExportedPreview();
+    });
+
+    document.getElementById("btnGenerate").addEventListener("click", generateNewspaper);
+    document.getElementById("btnExport").addEventListener("click", exportImage);
+
+    const initToday = new Date();
+    document.getElementById("birthDate").max =
+      `${initToday.getFullYear()}-${String(initToday.getMonth() + 1).padStart(2, "0")}-${String(initToday.getDate()).padStart(2, "0")}`;
+
+    const SITE_URL = "HTTPS://PETER890331.GITHUB.IO/THE-TIME-DAILY-CHRONICLE/";
+
+    function renderQrCode() {
+      const wrap = document.getElementById("footerQrCode");
+      if (!wrap || typeof qrcode !== "function") return;
+      const isAlphaNum = /^[0-9A-Z $%*+\-./:]+$/.test(SITE_URL);
+      const qr = qrcode(0, "L");
+      qr.addData(SITE_URL, isAlphaNum ? "Alphanumeric" : "Byte");
+      qr.make();
+      const count = qr.getModuleCount();
+      const pad = 2;
+      const size = count + pad * 2;
+      let rects = "";
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            rects += `<rect x="${c + pad}" y="${r + pad}" width="1" height="1"/>`;
+          }
+        }
+      }
+      wrap.innerHTML = `<svg width="100%" height="100%" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#ffffff"/><g fill="#000000">${rects}</g></svg>`;
+    }
+
+    renderQrCode();
+    updatePreviewScale();
+    generateNewspaper();
+  </script>
+</body>
+</html>
