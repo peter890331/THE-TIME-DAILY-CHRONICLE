@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
   <title>時光日報｜製作 Instagram 限時動態</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📰</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -103,7 +104,7 @@
     .btn-export { background: #b45309; color: #fff; }
 
     .status {
-      font-size: 0.82rem;
+      font-size: clamp(10px, 2.8vw, 0.78rem);
       color: #a1a1aa;
       text-align: center;
       min-height: 1.2em;
@@ -118,12 +119,16 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
       background: var(--paper-bg);
       position: relative;
+      color-scheme: only light;
+      forced-color-adjust: none;
     }
 
     #newspaper {
       width: 1080px;
       height: 1920px;
       background-color: var(--paper-bg);
+      color-scheme: only light;
+      forced-color-adjust: none;
       background-image: radial-gradient(rgba(28, 25, 23, 0.04) 1px, transparent 0);
       background-size: 16px 16px;
       color: var(--ink);
