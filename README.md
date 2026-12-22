@@ -42,7 +42,7 @@
 
 ## 如何使用？
 
-1. 打開 [📰 時光日報](https://peter890331.github.io/THE-TIME-DAILY-CHRONICLE/)。
+1. 打開 [📰 時光日報生成器 | 製作 Instagram 限時動態](https://peter890331.github.io/THE-TIME-DAILY-CHRONICLE/)。
 2. 選擇**出生日期**（支援 1920 年 1 月 1 日至今）。
 3. 如果想客製化，可以在下方選填**壽星暱稱**，**加入相片**並填寫**相片圖說**。
 4. 按下「**生成報紙**」，稍等幾秒就會產生時光日報。
