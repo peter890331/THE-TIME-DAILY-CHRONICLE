@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <a>📰 時光日報 | 製作 Instagram 限時動態</a>
+  <a>📰 時光日報</a>
 </h1>
 
 <p>
@@ -19,7 +19,7 @@
 **📰 時光日報** 是一個免費的線上網頁，只要輸入出生日期，就能把出生的那一天做成一張專屬的復古報紙。    
 報紙比例剛好符合 **Instagram 限時動態**，可以直接存下來分享，或是當作生日卡片送給朋友和家人。
 
-👉 **點這裡直接開始製作：[📰 時光日報生成器 | 製作 Instagram 限時動態](https://peter890331.github.io/THE-TIME-DAILY-CHRONICLE/)**
+👉 **點這裡直接開始製作：[📰 時光日報 | 製作 Instagram 限時動態](https://peter890331.github.io/THE-TIME-DAILY-CHRONICLE/)**
 
 <div align="center">
   <img src="./preview.png" alt="範例" width="320" />
@@ -42,7 +42,7 @@
 
 ## 如何使用？
 
-1. 打開 [📰 時光日報生成器 | 製作 Instagram 限時動態](https://peter890331.github.io/THE-TIME-DAILY-CHRONICLE/)。
+1. 打開 [📰 時光日報](https://peter890331.github.io/THE-TIME-DAILY-CHRONICLE/)。
 2. 選擇**出生日期**（支援 1920 年 1 月 1 日至今）。
 3. 如果想客製化，可以在下方選填**壽星暱稱**，**加入相片**並填寫**相片圖說**。
 4. 按下「**生成報紙**」，稍等幾秒就會產生時光日報。
